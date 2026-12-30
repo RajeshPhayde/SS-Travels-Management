@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Local-only documentation (never push to GitHub)
+README.local.md
+
 # Local data store (contains private business data & password hashes)
 data/
 *.db
