@@ -1,0 +1,19 @@
+{
+  "name": "traveller-ledger",
+  "version": "2.0.0",
+  "description": "TravellerLedger — Full-stack JavaScript multi-vehicle travel business tracker (Node.js + Express + MongoDB Atlas / local JSON fallback)",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/verify.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}

@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Local data store (contains private business data & password hashes)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Vercel local artifacts
+.vercel/
+
+# Tooling runtime files
+.github/modernize/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

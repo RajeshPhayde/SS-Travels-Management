@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TravellerLedger — Force Traveller Business Tracker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="auth-locked">
+  <!-- Auth Gate (First-Time Setup & Login) -->
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2-5H4c-1.1 0-2 .9-2 2v9c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
+            <path d="M6 5v5"/><path d="M11 5v5"/><path d="M15 5v5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="auth-title">TravellerLedger</div>
+          <div class="auth-sub" id="authSubtitle">Checking security status…</div>
+        </div>
+      </div>
+
+      <div class="auth-error" id="authError" role="alert"></div>
+
+      <!-- Loading State -->
+      <div id="authLoading" style="text-align:center;padding:24px 0;color:#94a3b8;font-size:13px">
+        Verifying session…
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="loginForm" class="auth-form" style="display:none" autocomplete="on">
+        <div class="form-field">
+          <label class="form-label" for="loginUsername">Username</label>
+          <input class="input" id="loginUsername" name="username" type="text" required autocomplete="username" placeholder="Enter your username" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="loginPassword">Password</label>
+          <div class="pw-wrap">
+            <input class="input" id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" />
+            <button type="button" class="pw-toggle" data-pw-target="loginPassword" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <label class="auth-check">
+          <input type="checkbox" id="loginRemember" name="remember" checked />
+          <span>Keep me signed in on this device (30 days)</span>
+        </label>
+        <button type="submit" class="btn btn-primary auth-submit" id="loginSubmitBtn">Sign In</button>
+      </form>
+
+      <!-- First-Time Setup Form -->
+      <form id="setupForm" class="auth-form" style="display:none" autocomplete="on">
+        <div class="auth-setup-note">
+          <strong>First-Time Security Setup:</strong> Create your admin account to protect your bookings, finances, and SQLite database.
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="setupDisplayName">Your Name (optional)</label>
+          <input class="input" id="setupDisplayName" name="display_name" type="text" autocomplete="name" placeholder="e.g. Rajesh" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="setupUsername">Admin Username *</label>
+          <input class="input" id="setupUsername" name="username" type="text" required minlength="3" maxlength="40" autocomplete="username" placeholder="e.g. admin" />
+          <span class="form-hint">3–40 chars: letters, numbers, dot, underscore, or hyphen.</span>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="setupPassword">Password *</label>
+          <div class="pw-wrap">
+            <input class="input" id="setupPassword" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" />
+            <button type="button" class="pw-toggle" data-pw-target="setupPassword" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="setupConfirmPassword">Confirm Password *</label>
+          <input class="input" id="setupConfirmPassword" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Re-enter password" />
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" id="setupSubmitBtn">Create Admin Account &amp; Enter</button>
+      </form>
+
+      <div class="auth-foot">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Secured with scrypt password hashing &amp; HttpOnly session cookies</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2-5H4c-1.1 0-2 .9-2 2v9c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
+            <path d="M6 5v5"/><path d="M11 5v5"/><path d="M15 5v5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">TravellerLedger</div>
+          <div class="brand-sub" id="sidebarModel">Force Traveller N New</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-item" data-view="bookings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Bookings & Trips
+        </button>
+        <button class="nav-item" data-view="fuelings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M3 10h12"/><path d="M15 11h2a2 2 0 0 1 2 2v4a2 2 0 0 0 4 0V9l-3-3"/><path d="M1 22h16"/></svg>
+          Fueling & Mileage
+        </button>
+        <button class="nav-item" data-view="expenses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+          Expenses
+        </button>
+        <button class="nav-item" data-view="loans">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><path d="M6 15h4"/><path d="M14 15h4"/></svg>
+          Loans &amp; EMIs
+        </button>
+        <button class="nav-item" data-view="odometer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          KM Running
+        </button>
+        <button class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Reports & P&amp;L
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Fleet &amp; Backup
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="vehicle-chip">
+          <div class="vehicle-chip-title" id="sidebarReg">MH 12 TR 4821</div>
+          <div class="vehicle-chip-meta">
+            <span id="sidebarSeats">17-Seater Diesel</span>
+            <span class="tabular" id="sidebarOdo">0 km</span>
+          </div>
+        </div>
+        <div class="account-bar" id="accountBar" style="display:none">
+          <div class="account-avatar" id="accountAvatar">A</div>
+          <div class="account-meta">
+            <div class="account-name" id="accountName">Admin</div>
+            <div class="account-role" id="accountRole">@admin</div>
+          </div>
+          <button type="button" class="logout-btn" id="sidebarLogoutBtn" title="Sign Out" aria-label="Sign Out">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="db-pill">
+          <span class="db-dot"></span>
+          <span id="dbStatusText">Database Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <div class="page-subtitle" id="pageSubtitle">Live overview of your Force Traveller business</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="date-filter-group vehicle-filter-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);flex-shrink:0;margin-left:4px"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2-5H4c-1.1 0-2 .9-2 2v9c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+            <select id="globalVehicleFilter" class="vehicle-filter-select" aria-label="Select vehicle">
+              <option value="all">All Vehicles</option>
+            </select>
+          </div>
+
+          <div class="date-filter-group" id="globalDateWrap">
+            <select id="periodPreset" aria-label="Date range">
+              <option value="all">All Time</option>
+              <option value="this_month">This Month</option>
+              <option value="last_month">Last Month</option>
+              <option value="last_90" selected>Last 90 Days</option>
+              <option value="this_year">This Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+            <div class="custom-date-inputs" id="customDateInputs">
+              <input type="date" id="filterStart" aria-label="Start date" />
+              <span>–</span>
+              <input type="date" id="filterEnd" aria-label="End date" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-sm" id="quickBookingBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="quick-add-label">Booking</span>
+          </button>
+          <button class="btn btn-secondary btn-sm" id="quickFuelBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="quick-add-label">Fuel</span>
+          </button>
+          <button class="btn btn-secondary btn-sm" id="quickExpenseBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="quick-add-label">Expense</span>
+          </button>
+          <button class="btn btn-secondary btn-sm" id="quickKmBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="quick-add-label">KM</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <div id="sampleBanner"></div>
+          <div id="alertsStrip"></div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div id="fleetOverviewCard"></div>
+
+          <div class="grid-2">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Monthly Revenue vs Expenses & Profit</h2>
+                  <div class="card-sub">Billed bookings compared against diesel & other operating costs</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-container" id="pnlChart"></div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>Revenue</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>Fuel</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span>Other Expenses</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#4f46e5"></span>Net Profit</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Expense Breakdown</h2>
+                  <div class="card-sub">Share of total spend by category</div>
+                </div>
+              </div>
+              <div class="card-body" id="expenseDonut"></div>
+            </div>
+          </div>
+
+          <div style="height:16px"></div>
+
+          <div class="grid-2">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Diesel Mileage Trend (Tank-to-Tank km/L)</h2>
+                  <div class="card-sub">Calculated accurately between full-tank odometer readings</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" data-goto="fuelings">View Fuel Log</button>
+              </div>
+              <div class="card-body">
+                <div class="chart-container" id="mileageChart"></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Service & Odometer Health</h2>
+                  <div class="card-sub">Current meter & upcoming maintenance</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" data-goto="odometer">KM Log</button>
+              </div>
+              <div class="card-body" id="serviceHealthBox"></div>
+            </div>
+          </div>
+
+          <div style="height:16px"></div>
+
+          <div class="grid-2-equal">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Upcoming & Ongoing Trips</h2>
+                  <div class="card-sub">Active Force Traveller schedule</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" data-goto="bookings">All Bookings</button>
+              </div>
+              <div id="upcomingTripsList" class="list-stack"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Activity</h2>
+                  <div class="card-sub">Latest bookings, diesel fills & expenses</div>
+                </div>
+              </div>
+              <div id="recentActivityList" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOOKINGS VIEW -->
+        <section class="view" id="view-bookings">
+          <div class="summary-strip" id="bookingsSummary"></div>
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input type="text" class="input search-input" id="bookingSearch" placeholder="Search customer, route, driver, code..." />
+                <select class="select" id="bookingStatusFilter">
+                  <option value="All">All Trip Status</option>
+                  <option value="Upcoming">Upcoming</option>
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+                <select class="select" id="bookingPayFilter">
+                  <option value="All">All Payment Status</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Partial">Partial</option>
+                  <option value="Paid">Paid</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-secondary btn-sm" id="exportBookingsBtn">Export CSV</button>
+                <button class="btn btn-primary btn-sm" id="addBookingBtn">+ New Booking</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code / Date</th>
+                    <th>Customer &amp; Route</th>
+                    <th>Driver / KM</th>
+                    <th class="num">Total (₹)</th>
+                    <th class="num">Paid / Bal</th>
+                    <th>Status</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- FUELINGS VIEW -->
+        <section class="view" id="view-fuelings">
+          <div class="summary-strip" id="fuelSummary"></div>
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <strong style="font-size:13.5px">Diesel Refill &amp; Tank-to-Tank Mileage Log</strong>
+                <span class="badge badge-teal">Auto calculates km/L &amp; ₹/km</span>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-secondary btn-sm" id="exportFuelBtn">Export CSV</button>
+                <button class="btn btn-primary btn-sm" id="addFuelBtn">+ Add Fueling</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th class="num">Odometer</th>
+                    <th class="num">Run (KM)</th>
+                    <th class="num">Liters</th>
+                    <th class="num">Rate/L</th>
+                    <th class="num">Total (₹)</th>
+                    <th class="num">Mileage</th>
+                    <th>Tank / Station</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fuelTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- EXPENSES VIEW -->
+        <section class="view" id="view-expenses">
+          <div class="summary-strip" id="expenseSummary"></div>
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input type="text" class="input search-input" id="expenseSearch" placeholder="Search vendor, notes, booking..." />
+                <select class="select" id="expenseCategoryFilter">
+                  <option value="All">All Categories</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-secondary btn-sm" id="exportExpenseBtn">Export CSV</button>
+                <button class="btn btn-primary btn-sm" id="addExpenseBtn">+ Add Expense</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Vendor / Notes</th>
+                    <th>Linked Trip</th>
+                    <th>Payment</th>
+                    <th class="num">Odometer</th>
+                    <th class="num">Amount (₹)</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOANS & EMIs VIEW -->
+        <section class="view" id="view-loans">
+          <div class="summary-strip" id="loansSummary"></div>
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <strong style="font-size:13.5px">Vehicle Loans &amp; Pending EMIs</strong>
+                <span class="badge badge-teal">Fixed &amp; Floating · Part-Payment reduces EMI</span>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-secondary btn-sm" id="exportLoansBtn">Export CSV</button>
+                <button class="btn btn-primary btn-sm" id="addLoanBtn">+ Add Vehicle Loan</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="loans-grid" id="loansList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ODOMETER / KM RUNNING VIEW -->
+        <section class="view" id="view-odometer">
+          <div class="summary-strip" id="kmSummaryStrip"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Maintenance Service Tracker</h2>
+                <div class="card-sub">Tracks distance driven since last service against your interval</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" data-goto="settings">Edit Interval</button>
+            </div>
+            <div class="card-body" id="serviceProgressCard"></div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <strong style="font-size:13.5px">Unified Kilometer Running Timeline</strong>
+                <select class="select" id="kmSourceFilter">
+                  <option value="All">All Sources</option>
+                  <option value="Booking">Trips / Bookings</option>
+                  <option value="Fueling">Fuel Readings</option>
+                  <option value="KM Log">Empty / Manual KM</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-secondary btn-sm" id="exportKmBtn">Export CSV</button>
+                <button class="btn btn-primary btn-sm" id="addKmBtn">+ Log Empty / Other KM</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Source</th>
+                    <th>Details / Route</th>
+                    <th>Purpose</th>
+                    <th class="num">Start KM</th>
+                    <th class="num">End / Odo KM</th>
+                    <th class="num">Distance</th>
+                    <th>Driver</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="kmTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- REPORTS VIEW -->
+        <section class="view" id="view-reports">
+          <div class="summary-strip" id="reportUnitStrip"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Monthly Profit &amp; Loss Statement</h2>
+                <div class="card-sub">Month-by-month revenue, diesel, operating expenses, profit &amp; KM</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="exportPnlBtn">Export P&amp;L CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th class="num">Trip KM</th>
+                    <th class="num">Revenue (₹)</th>
+                    <th class="num">Fuel (₹)</th>
+                    <th class="num">Other Exp (₹)</th>
+                    <th class="num">Total Exp (₹)</th>
+                    <th class="num">Net Profit (₹)</th>
+                    <th class="num">Margin</th>
+                  </tr>
+                </thead>
+                <tbody id="pnlTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2-equal">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <h2 class="card-title">Spending by Category</h2>
+              </div>
+              <div class="card-body" id="categoryBarsBox"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <h2 class="card-title">Export Spreadsheets (Excel-Ready CSV)</h2>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+                <button class="btn btn-secondary" id="repExpBookings">Download Bookings CSV</button>
+                <button class="btn btn-secondary" id="repExpFuel">Download Fuelings &amp; Mileage CSV</button>
+                <button class="btn btn-secondary" id="repExpExpenses">Download Expenses CSV</button>
+                <button class="btn btn-secondary" id="repExpKm">Download KM Running CSV</button>
+                <button class="btn btn-secondary" id="repExpPnl">Download Monthly P&amp;L CSV</button>
+                <button class="btn btn-secondary" id="repExpLoans">Download Vehicle Loans CSV</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS / FLEET VIEW -->
+        <section class="view" id="view-settings">
+          <div class="grid-2">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">My Fleet &amp; Vehicles</h2>
+                  <div class="card-sub">Add new vehicles, edit profiles, service intervals &amp; document expiry dates</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="addVehicleBtn">+ Add Vehicle</button>
+              </div>
+              <div class="card-body">
+                <div class="fleet-grid" id="fleetList"></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Database Backup &amp; Management</h2>
+                  <div class="card-sub">Stored in MongoDB Atlas (or local JSON file when offline)</div>
+                </div>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+                <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:12.5px">
+                  <div><strong>Database Engine:</strong> <span id="dbEngineLabel">Local JSON / MongoDB</span></div>
+                  <div style="margin-top:4px;word-break:break-all"><strong>Location:</strong> <code id="dbPathLabel">data/store.json</code></div>
+                  <div style="margin-top:4px"><strong>Tip:</strong> Download a JSON backup once a week and save it to Google Drive or WhatsApp.</div>
+                </div>
+
+                <button class="btn btn-primary" id="backupBtn">Download Full JSON Backup</button>
+
+                <div>
+                  <input type="file" id="restoreFileInput" accept=".json" style="display:none" />
+                  <button class="btn btn-secondary" style="width:100%" id="restoreBtn">Restore from JSON Backup</button>
+                </div>
+
+                <hr style="border:0;border-top:1px solid var(--border);margin:4px 0" />
+
+                <button class="btn btn-soft" id="loadSampleBtn">Load Sample Demo Data</button>
+                <button class="btn btn-danger-outline" id="clearDataBtn">Clear All Entries (Start Fresh)</button>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Account &amp; Security</h2>
+                  <div class="card-sub">Manage your login password and active sessions</div>
+                </div>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+                <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                  <div>Signed in as <strong id="settingsAccountUser">—</strong></div>
+                  <span class="badge badge-teal" id="settingsSessionCount">1 active session</span>
+                </div>
+
+                <form id="changePasswordForm" style="display:flex;flex-direction:column;gap:10px">
+                  <div class="form-field">
+                    <label class="form-label" for="cpCurrent">Current Password</label>
+                    <input class="input" id="cpCurrent" name="current_password" type="password" required autocomplete="current-password" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="cpNew">New Password</label>
+                    <input class="input" id="cpNew" name="new_password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="cpConfirm">Confirm New Password</label>
+                    <input class="input" id="cpConfirm" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" />
+                  </div>
+                  <button type="submit" class="btn btn-primary">Update Password</button>
+                </form>
+
+                <hr style="border:0;border-top:1px solid var(--border);margin:2px 0" />
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-secondary" style="flex:1" id="logoutAllBtn">Sign Out Other Devices</button>
+                  <button type="button" class="btn btn-danger-outline" style="flex:1" id="settingsLogoutBtn">Sign Out</button>
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- BOOKING MODAL -->
+  <div class="modal-backdrop" id="bookingModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="bookingModalTitle">New Travel Booking</h3>
+        <button class="btn-icon" data-close="bookingModal" aria-label="Close">✕</button>
+      </div>
+      <form id="bookingForm">
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <div class="form-field" style="margin-bottom:12px">
+            <label class="form-label">Vehicle *</label>
+            <select class="select" name="vehicle_id" id="bVehicleSelect" required></select>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label class="form-label">Booking Date</label>
+              <input class="input" type="date" name="booking_date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Trip Start Date *</label>
+              <input class="input" type="date" name="trip_start_date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Trip End Date</label>
+              <input class="input" type="date" name="trip_end_date" />
+            </div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">Customer Name *</label>
+              <input class="input" name="customer_name" required placeholder="e.g. Rajesh Sharma" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Customer Phone</label>
+              <input class="input" name="customer_phone" placeholder="10-digit mobile" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Pickup Location</label>
+              <input class="input" name="pickup_location" placeholder="e.g. Pune Station" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Drop / Destination</label>
+              <input class="input" name="drop_location" placeholder="e.g. Mahabaleshwar" />
+            </div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label class="form-label">Trip Type</label>
+              <select class="select" name="trip_type">
+                <option>Outstation</option>
+                <option>Local</option>
+                <option>Airport Transfer</option>
+                <option>Pilgrimage</option>
+                <option>Corporate</option>
+                <option>Wedding / Event</option>
+                <option>School / College</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Passengers</label>
+              <input class="input" type="number" name="passengers" min="1" max="30" value="12" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Driver Name</label>
+              <input class="input" name="driver_name" placeholder="e.g. Suresh Patil" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Start KM (Odometer)</label>
+              <input class="input" type="number" step="0.1" name="start_km" id="bStartKm" placeholder="Optional" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">End KM (Odometer)</label>
+              <input class="input" type="number" step="0.1" name="end_km" id="bEndKm" placeholder="Optional" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Total KM (Auto)</label>
+              <input class="input" type="number" step="0.1" name="total_km" id="bTotalKm" placeholder="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Rate Type</label>
+              <select class="select" name="rate_type" id="bRateType">
+                <option value="Fixed">Fixed Package</option>
+                <option value="Per KM">Per KM</option>
+                <option value="Per Day">Per Day</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Rate Value (₹)</label>
+              <input class="input" type="number" step="0.01" name="rate_value" id="bRateValue" placeholder="e.g. 24" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Base Fare (₹)</label>
+              <input class="input" type="number" step="0.01" name="base_fare" id="bBaseFare" value="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Extra (Toll/Park/Bata ₹)</label>
+              <input class="input" type="number" step="0.01" name="extra_charges" id="bExtra" value="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Discount (₹)</label>
+              <input class="input" type="number" step="0.01" name="discount" id="bDiscount" value="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Advance / Paid (₹)</label>
+              <input class="input" type="number" step="0.01" name="advance_paid" id="bAdvance" value="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Payment Mode</label>
+              <select class="select" name="payment_mode">
+                <option>UPI</option>
+                <option>Cash</option>
+                <option>Bank Transfer</option>
+                <option>Card</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Trip Status</label>
+              <select class="select" name="status">
+                <option>Upcoming</option>
+                <option>Ongoing</option>
+                <option>Completed</option>
+                <option>Cancelled</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Booking Code</label>
+              <input class="input" name="booking_code" placeholder="Auto (TRV-...)" />
+            </div>
+            <div class="calc-box">
+              <div><div class="calc-label">Trip Distance</div><div class="calc-val" id="calcKm">0 km</div></div>
+              <div><div class="calc-label">Total Bill</div><div class="calc-val" id="calcTotal">₹0</div></div>
+              <div><div class="calc-label">Paid / Advance</div><div class="calc-val" id="calcPaid">₹0</div></div>
+              <div><div class="calc-label">Balance Due</div><div class="calc-val" id="calcBalance">₹0</div></div>
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <textarea class="textarea" name="notes" rows="2" placeholder="Special instructions, AC usage, driver allowance terms..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="bookingModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FUELING MODAL -->
+  <div class="modal-backdrop" id="fuelModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="fuelModalTitle">Add Diesel Fueling</h3>
+        <button class="btn-icon" data-close="fuelModal" aria-label="Close">✕</button>
+      </div>
+      <form id="fuelForm">
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="form-label">Vehicle *</label>
+              <select class="select" name="vehicle_id" id="fVehicleSelect" required></select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Date *</label>
+              <input class="input" type="date" name="date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Odometer Reading (KM) *</label>
+              <input class="input" type="number" step="0.1" name="odometer" id="fOdo" required placeholder="e.g. 15800" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Diesel Liters *</label>
+              <input class="input" type="number" step="0.01" name="liters" id="fLiters" required placeholder="e.g. 42.5" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Rate per Liter (₹) *</label>
+              <input class="input" type="number" step="0.01" name="rate_per_liter" id="fRate" required placeholder="e.g. 90.80" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Total Bill (₹)</label>
+              <input class="input" type="number" step="0.01" name="total_cost" id="fTotal" placeholder="Auto calculated" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Payment Mode</label>
+              <select class="select" name="payment_mode">
+                <option>UPI</option>
+                <option>Cash</option>
+                <option>Fuel Card</option>
+                <option>Card</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label class="checkbox-row">
+                <input type="checkbox" name="full_tank" checked />
+                <span>Full Tank Fill (enables exact tank-to-tank mileage calculation)</span>
+              </label>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Petrol Pump / Station</label>
+              <input class="input" name="station" placeholder="e.g. IndianOil Highway" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Filled By / Driver</label>
+              <input class="input" name="filled_by" placeholder="e.g. Suresh Patil" />
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <textarea class="textarea" name="notes" rows="2"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="fuelModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Fuel Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EXPENSE MODAL -->
+  <div class="modal-backdrop" id="expenseModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="expenseModalTitle">Add Expense</h3>
+        <button class="btn-icon" data-close="expenseModal" aria-label="Close">✕</button>
+      </div>
+      <form id="expenseForm">
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="form-label">Vehicle *</label>
+              <select class="select" name="vehicle_id" id="eVehicleSelect" required></select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Date *</label>
+              <input class="input" type="date" name="date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Amount (₹) *</label>
+              <input class="input" type="number" step="0.01" name="amount" required placeholder="e.g. 1200" />
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Category *</label>
+              <select class="select" name="category" id="expenseCategorySelect"></select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Vendor / Payee</label>
+              <input class="input" name="vendor" placeholder="e.g. NHAI FASTag, Garage" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Payment Mode</label>
+              <select class="select" name="payment_mode">
+                <option>Cash</option>
+                <option>UPI</option>
+                <option>Card</option>
+                <option>Bank Transfer</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Odometer (Optional KM)</label>
+              <input class="input" type="number" step="0.1" name="odometer" placeholder="e.g. 15800" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Link to Booking (Optional)</label>
+              <select class="select" name="booking_id" id="expenseBookingSelect">
+                <option value="">None (General Expense)</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <textarea class="textarea" name="notes" rows="2" placeholder="Details, bill no., reason..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="expenseModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- KM LOG MODAL -->
+  <div class="modal-backdrop" id="kmModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="kmModalTitle">Log Kilometer Running</h3>
+        <button class="btn-icon" data-close="kmModal" aria-label="Close">✕</button>
+      </div>
+      <form id="kmForm">
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="form-label">Vehicle *</label>
+              <select class="select" name="vehicle_id" id="kVehicleSelect" required></select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Date *</label>
+              <input class="input" type="date" name="date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Purpose</label>
+              <select class="select" name="purpose">
+                <option>Empty Run</option>
+                <option>Workshop</option>
+                <option>Personal</option>
+                <option>Local</option>
+                <option>Trial</option>
+                <option>Trip</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Start KM *</label>
+              <input class="input" type="number" step="0.1" name="start_km" id="kStart" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">End KM *</label>
+              <input class="input" type="number" step="0.1" name="end_km" id="kEnd" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Distance (Auto)</label>
+              <input class="input" id="kDistPreview" readonly style="background:#f1f5f9;font-weight:700" value="0 km" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Driver Name</label>
+              <input class="input" name="driver_name" placeholder="e.g. Suresh Patil" />
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <textarea class="textarea" name="notes" rows="2" placeholder="e.g. Depot to pickup point, service test drive..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="kmModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save KM Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- VEHICLE ADD/EDIT MODAL -->
+  <div class="modal-backdrop" id="vehicleModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="vehicleModalTitle">Add New Vehicle</h3>
+        <button class="btn-icon" data-close="vehicleModal" aria-label="Close">✕</button>
+      </div>
+      <form id="vehicleModalForm">
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">Vehicle Name *</label>
+              <input class="input" name="name" required placeholder="e.g. Force Traveller #2, Innova Crysta" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Model / Variant</label>
+              <input class="input" name="model" placeholder="e.g. Force Traveller N New (17-Seater)" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Registration Number</label>
+              <input class="input" name="reg_no" placeholder="e.g. MH 12 TR 9012" style="text-transform:uppercase" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Status</label>
+              <select class="select" name="status">
+                <option value="Active">Active</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Seating Capacity</label>
+              <input class="input" type="number" name="seating_capacity" min="1" max="60" value="17" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Fuel Type</label>
+              <select class="select" name="fuel_type">
+                <option>Diesel</option>
+                <option>Petrol</option>
+                <option>CNG</option>
+                <option>EV</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Opening Odometer (KM)</label>
+              <input class="input" type="number" step="0.1" name="opening_odometer" value="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Fuel Tank Capacity (Liters)</label>
+              <input class="input" type="number" step="1" name="tank_capacity" value="70" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Service Interval (KM)</label>
+              <input class="input" type="number" step="500" name="service_interval_km" value="10000" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Last Service Odometer (KM)</label>
+              <input class="input" type="number" step="1" name="last_service_km" value="0" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Insurance Expiry Date</label>
+              <input class="input" type="date" name="insurance_expiry" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Permit Expiry Date</label>
+              <input class="input" type="date" name="permit_expiry" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Fitness Certificate Expiry</label>
+              <input class="input" type="date" name="fitness_expiry" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">PUC Expiry Date</label>
+              <input class="input" type="date" name="puc_expiry" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Road Tax Expiry Date</label>
+              <input class="input" type="date" name="tax_expiry" />
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Vehicle Notes</label>
+              <textarea class="textarea" name="notes" rows="2" placeholder="AC notes, assigned driver, permit details..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="vehicleModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOAN ADD / EDIT MODAL -->
+  <div class="modal-backdrop" id="loanModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="loanModalTitle">Add Vehicle Loan</h3>
+        <button class="btn-icon" data-close="loanModal" aria-label="Close">✕</button>
+      </div>
+      <form id="loanForm">
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="form-label">Vehicle *</label>
+              <select class="select" name="vehicle_id" id="lVehicleSelect" required></select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Lender / Bank Name *</label>
+              <input class="input" name="lender_name" required placeholder="e.g. HDFC Bank, Axis, SBI" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Loan Account No.</label>
+              <input class="input" name="loan_account_no" placeholder="Optional account / ref no." />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Loan Type *</label>
+              <select class="select" name="loan_type" id="lLoanType">
+                <option>Commercial Vehicle Loan</option>
+                <option>New Vehicle Loan</option>
+                <option>Used Vehicle Loan</option>
+                <option>Refinance / Top-Up</option>
+                <option>Private / Other</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Interest Type *</label>
+              <select class="select" name="interest_type" id="lInterestType">
+                <option value="Fixed">Fixed Interest Rate</option>
+                <option value="Floating">Floating Interest Rate</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Loan Amount / Principal (₹) *</label>
+              <input class="input" type="number" step="1" min="1" name="principal_amount" id="lPrincipal" required placeholder="e.g. 1000000" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Annual Interest Rate (% p.a.) *</label>
+              <input class="input" type="number" step="0.01" min="0" max="60" name="interest_rate" id="lRate" required placeholder="e.g. 9.5" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Tenure (Months) *</label>
+              <input class="input" type="number" step="1" min="1" max="240" name="tenure_months" id="lTenure" required value="60" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">First EMI Start Date *</label>
+              <input class="input" type="date" name="start_date" id="lStartDate" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Monthly EMI Due Day (1–28)</label>
+              <input class="input" type="number" min="1" max="28" name="emi_due_day" value="5" />
+            </div>
+            <div class="calc-box">
+              <div><div class="calc-label">Monthly EMI</div><div class="calc-val" id="lCalcEmi">₹0</div></div>
+              <div><div class="calc-label">Total Interest</div><div class="calc-val" id="lCalcInterest">₹0</div></div>
+              <div><div class="calc-label">Total Payable</div><div class="calc-val" id="lCalcTotal">₹0</div></div>
+              <div><div class="calc-label">Rate Type</div><div class="calc-val" id="lCalcType">Fixed</div></div>
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <textarea class="textarea" name="notes" rows="2" placeholder="Processing fee, foreclosure terms, moratorium details..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="loanModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PAY EMI MODAL -->
+  <div class="modal-backdrop" id="payEmiModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="payEmiTitle">Record Monthly EMI</h3>
+        <button class="btn-icon" data-close="payEmiModal" aria-label="Close">✕</button>
+      </div>
+      <form id="payEmiForm">
+        <div class="modal-body">
+          <input type="hidden" name="loan_id" />
+          <div class="loan-info-strip" id="payEmiInfo"></div>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="form-field">
+              <label class="form-label">Payment Date *</label>
+              <input class="input" type="date" name="date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">EMI Amount Paid (₹) *</label>
+              <input class="input" type="number" step="0.01" name="amount" id="payEmiAmount" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Payment Mode</label>
+              <select class="select" name="payment_mode">
+                <option>Auto-Debit / NACH</option>
+                <option>Bank Transfer</option>
+                <option>UPI</option>
+                <option>Cheque</option>
+                <option>Cash</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Reference / UTR No.</label>
+              <input class="input" name="reference_no" placeholder="Optional" />
+            </div>
+            <div class="form-field full">
+              <label class="checkbox-row">
+                <input type="checkbox" name="log_expense" checked />
+                <span>Also add to Expenses (EMI / Loan) so P&amp;L stays updated</span>
+              </label>
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <input class="input" name="notes" placeholder="Optional note" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="payEmiModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Record EMI Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LUMP-SUM PART-PAYMENT MODAL -->
+  <div class="modal-backdrop" id="partPayModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="partPayTitle">Lump-Sum Part-Payment</h3>
+        <button class="btn-icon" data-close="partPayModal" aria-label="Close">✕</button>
+      </div>
+      <form id="partPayForm">
+        <div class="modal-body">
+          <input type="hidden" name="loan_id" />
+          <div class="loan-info-strip" id="partPayInfo"></div>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="form-field">
+              <label class="form-label">Payment Date *</label>
+              <input class="input" type="date" name="date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Extra Amount Paid (₹) *</label>
+              <input class="input" type="number" step="1" min="1" name="amount" id="ppAmount" required placeholder="e.g. 150000" />
+            </div>
+            <div class="form-field full">
+              <label class="form-label">How should this extra payment apply?</label>
+              <select class="select" name="strategy" id="ppStrategy">
+                <option value="reduce_emi">Reduce Monthly EMI (keep remaining months same)</option>
+                <option value="reduce_tenure">Reduce Tenure / Pending Months (keep EMI same)</option>
+              </select>
+            </div>
+            <div class="calc-box" id="ppPreviewBox" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div><div class="calc-label">New Outstanding</div><div class="calc-val" id="ppNewBal">—</div></div>
+              <div><div class="calc-label">New EMI</div><div class="calc-val" id="ppNewEmi">—</div></div>
+              <div><div class="calc-label">EMI Saved / Month</div><div class="calc-val" id="ppEmiSaved" style="color:var(--success)">—</div></div>
+              <div><div class="calc-label">Est. Interest Saved</div><div class="calc-val" id="ppIntSaved" style="color:var(--success)">—</div></div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Payment Mode</label>
+              <select class="select" name="payment_mode">
+                <option>Bank Transfer</option>
+                <option>UPI</option>
+                <option>Cheque</option>
+                <option>Cash</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Reference / UTR No.</label>
+              <input class="input" name="reference_no" placeholder="Optional" />
+            </div>
+            <div class="form-field full">
+              <label class="checkbox-row">
+                <input type="checkbox" name="log_expense" checked />
+                <span>Also add to Expenses (EMI / Loan)</span>
+              </label>
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Notes</label>
+              <input class="input" name="notes" placeholder="e.g. Paid ₹1.5L mid-loan to lower EMI" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="partPayModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Apply Part-Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FLOATING RATE UPDATE MODAL -->
+  <div class="modal-backdrop" id="rateModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="rateModalTitle">Update Floating Interest Rate</h3>
+        <button class="btn-icon" data-close="rateModal" aria-label="Close">✕</button>
+      </div>
+      <form id="rateForm">
+        <div class="modal-body">
+          <input type="hidden" name="loan_id" />
+          <div class="loan-info-strip" id="rateModalInfo"></div>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="form-field">
+              <label class="form-label">Effective Date *</label>
+              <input class="input" type="date" name="date" required />
+            </div>
+            <div class="form-field">
+              <label class="form-label">New Annual Rate (% p.a.) *</label>
+              <input class="input" type="number" step="0.01" min="0" max="60" name="new_rate" id="rmNewRate" required />
+            </div>
+            <div class="calc-box" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div><div class="calc-label">Current EMI</div><div class="calc-val" id="rmOldEmi">—</div></div>
+              <div><div class="calc-label">Revised EMI</div><div class="calc-val" id="rmNewEmi">—</div></div>
+            </div>
+            <div class="form-field full">
+              <label class="form-label">Reason / Notes</label>
+              <input class="input" name="notes" placeholder="e.g. RBI repo rate revision" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="rateModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Rate &amp; Recalculate EMI</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOAN SCHEDULE & HISTORY MODAL -->
+  <div class="modal-backdrop" id="loanScheduleModal">
+    <div class="modal" style="max-width:860px">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="loanSchedTitle">Loan Schedule &amp; History</h3>
+          <div class="card-sub" id="loanSchedSub"></div>
+        </div>
+        <button class="btn-icon" data-close="loanScheduleModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="loan-tabs">
+          <button type="button" class="loan-tab active" data-loan-tab="pending">Pending EMIs Schedule</button>
+          <button type="button" class="loan-tab" data-loan-tab="history">Payment &amp; Rate History</button>
+        </div>
+        <div id="loanTabPending" class="table-wrap" style="max-height:420px;overflow-y:auto"></div>
+        <div id="loanTabHistory" class="table-wrap" style="display:none;max-height:420px;overflow-y:auto"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="loanScheduleModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVOICE / DUTY SLIP MODAL -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Booking Invoice / Duty Slip</h3>
+        <button class="btn-icon" data-close="invoiceModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="invoiceContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="invoiceModal">Close</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-tooltip" id="chartTooltip"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/charts.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
